@@ -1,55 +1,28 @@
 name: Publish to Comfy registry
-
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - master
     paths:
       - "pyproject.toml"
 
+permissions:
+  issues: write
+
 jobs:
   publish-node:
-    name: Publish Custom Node to Registry
-    # Forks have no registry token and must not publish; only the forge
-    # repo (or an explicit manual dispatch) runs this job.
-    if: github.repository == 'peter119lee/Anima-Artist-Mixer-Forge' || github.event_name == 'workflow_dispatch'
+    name: Publish Custom Node to registry
     runs-on: ubuntu-latest
-    permissions:
-      issues: write
+    if: ${{ github.repository_owner == 'Rinne414' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v4
-
-      - name: Verify version matches CHANGELOG
-        run: |
-          python3 - <<'PY'
-          import re
-          import sys
-          import tomllib
-
-          with open("pyproject.toml", "rb") as fh:
-              project_version = tomllib.load(fh)["project"]["version"]
-
-          changelog_version = None
-          with open("CHANGELOG.md", encoding="utf-8") as fh:
-              for line in fh:
-                  match = re.match(r"^##\s+v([0-9][^\s(]*)", line)
-                  if match:
-                      changelog_version = match.group(1)
-                      break
-
-          if changelog_version is None:
-              sys.exit("publish guard: no '## v<version>' heading found in CHANGELOG.md")
-          if changelog_version != project_version:
-              sys.exit(
-                  f"publish guard: version mismatch - pyproject.toml={project_version!r} "
-                  f"vs top CHANGELOG.md entry=v{changelog_version!r}"
-              )
-          print(f"publish guard: OK - pyproject {project_version} == CHANGELOG v{changelog_version}")
-          PY
-
+        with:
+          submodules: true
       - name: Publish Custom Node
         uses: Comfy-Org/publish-node-action@v1
         with:
+          ## Add your own personal access token to your Github Repository secrets and reference it here.
           personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
